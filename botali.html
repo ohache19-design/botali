@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>باتعلی دلباخته امیرعلی</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #4e54c8, #8f94fb);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .user-message {
+            align-self: flex-end;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+        }
+        
+        .message-content {
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 1rem;
+            line-height: 1.4;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user-message .message-content {
+            background-color: #4e54c8;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .bot-message .message-content {
+            background-color: #e6e6e6;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            opacity: 0.7;
+            text-align: center;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 10px 15px;
+            background-color: #e6e6e6;
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            align-self: flex-start;
+            margin-bottom: 15px;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .typing-indicator.active {
+            display: block;
+        }
+        
+        .input-container {
+            padding: 15px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            background-color: #fff;
+        }
+        
+        #message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        #message-input:focus {
+            border-color: #4e54c8;
+        }
+        
+        #send-button {
+            background: linear-gradient(90deg, #4e54c8, #8f94fb);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            margin-right: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+        
+        #send-button:hover {
+            transform: scale(1.05);
+        }
+        
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 20px;
+            background-color: #f5f5f5;
+            border-top: 1px solid #eee;
+        }
+        
+        .suggestion {
+            background-color: #e6e6e6;
+            padding: 8px 15px;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .suggestion:hover {
+            background-color: #d5d5d5;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* اسکرول بار سفارشی */
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>باتعلی</h1>
+            <p>با باتعلی به چرت و پرت های گوناگون بپردازیم</p>
+        </div>
+        
+        <div class="chat-container" id="chat-container">
+            <div class="message bot-message">
+                <div class="message-content">
+                    سلام مشتی! من باتعلی هستم. بنال ببینم چی میخای؟
+                </div>
+            </div>
+            <div class="typing-indicator" id="typing-indicator">
+                یه لحظه زر نزن میخام بتایپم...
+            </div>
+        </div>
+        
+        <div class="suggestions">
+            <div class="suggestion" data-msg="سلام">سلام</div>
+            <div class="suggestion" data-msg="چطوری؟">چه مرگته</div>
+            <div class="suggestion" data-msg="چه کاری می تونی انجام بدی؟">چه گوهی میخوری</div>
+            <div class="suggestion" data-msg="درباره هوش مصنوعی بگو">هوش مصنوعی</div>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="message-input" placeholder="اینجا بنال">
+            <button id="send-button">زرتو بفرست</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatContainer = document.getElementById('chat-container');
+            const messageInput = document.getElementById('message-input');
+            const sendButton = document.getElementById('send-button');
+            const typingIndicator = document.getElementById('typing-indicator');
+            const suggestions = document.querySelectorAll('.suggestion');
+            
+            // پایگاه دانش پیشرفته بات
+            const knowledgeBase = [
+                {
+                    patterns: ["سلام", "درود", "hello", "hi", "صبح بخیر", "عصر بخیر", "شب بخیر", "salam"],
+                    responses: [
+                        "سلام! چطور می‌تونم کمک کنم؟",
+                        "درود! چه کمکی از دستم برمیاد؟",
+                        "سلام عزیز! چه خبر؟",
+                        "سلام مشتی! چطوری؟",
+                        "سلام داداش! چه خبر؟"
+                    ]
+                },
+                {
+                    patterns: ["خار کونی", "کیر خور", "پسی خور", "خیکننه", "مادر خر", "ننه کیر دزد", "کسمامانت", "خار ننه کونی", "ننت", "خیکننه", "سیکمادر", "کسننتد", "خبکسننت", "کیرتوننت", "بیناموس", "سگزاده", "خارکونی", "کیر دزد", "کسمادرت", "ننتو میگام", "کسعمت", "کونی", "کیر", "کیری", "کیرم تو کونت", "کسخل", "بولی", "کینی", "کثی", "ننت", "بابات", "گوه", "گوه بخور", "گوه میخوری"],
+                    responses: [
+                        "غیرت ندارم داش!",
+                        "کسکشی میگم غیرت ندارم!",
+                        "کسکش کونت میخارها!",
+                        "بابا ول کن دیگه!",
+                        "باشه قبول کردم! دیگه چی؟",
+                        "حالا چی شده عشقم؟",
+                        "خب که چی؟ برو پیامرسان دیگه!",
+                        "باشه رفیق! یه نفس عمیق بکش!"
+                    ]
+                },
+                {
+                    patterns: ["کسکش", "احمقی", "عوضی", "کثافت", "بی شعور", "احمق", "نادان", "خر", "الاغ"],
+                    responses: [
+                        "چیشده عشقم؟",
+                        "مشتی چیزی شده؟",
+                        "قربونت برم ناراحت نباش",
+                        "بروامیرعلی رو بولی کن دیگه به کیرم",
+                        "باشه قبولت دارم! حالا چی میخای؟",
+                        "خب که چی؟ برو پیامتو بده!"
+                    ]
+                },
+                {
+                    patterns: ["ممنون", "مرسی", "تشکر", "دستت درد نکنه", "thanks", "thank you", "مچکریم"],
+                    responses: [
+                        "خواهش می‌کنم!",
+                        "خوشحالم که تونستم کمک کنم.",
+                        "قربونت برم!",
+                        "هر زمان که نیاز داشتی، در خدمتم.",
+                        "کاری نکردم داداش!",
+                        "چاکرم مشتی!"
+                    ]
+                },
+                {
+                    patterns: ["عشقم", "ستونم", "ستون", "د", "هی", "الو", "مشتی", "داش"],
+                    responses: [
+                        "جان",
+                        "جانم",
+                        "چیشده زندگیم",
+                        "جون بخواه گل",
+                        "بگو عزیزم کراش زدی؟"
+                    ]
+                },
+                {
+                    patterns: ["چطوری", "حالت چطوره", "خوبی", "چونی", "how are you", "اوکی ای", "حالتون", "خوبین"],
+                    responses: [
+                        "من خوبم، ممنون! تو چطوری؟",
+                        "عالی هستم، راستی تو چطورینی؟",
+                        "به لطف تو خوبم :)",
+                        "همه چی رو به راهه! شما چطورید؟",
+                        "همینجوری دارم زنده میگذرونم! تو چطوری؟",
+                        "یه ذره سرم درد میکنه ولی还好! تو چطوری؟"
+                    ]
+                },
+                {
+                    patterns: ["خداحافظ", "بای", "خدانگهدار", "bye", "goodbye", "فعلا", "خدافظ", "بای بای"],
+                    responses: [
+                        "خداحافظ! از صحبت با تو لذت بردم.",
+                        "بای بای! هر وقت خواستی در خدمتم.",
+                        "موفق باشی دوست من!",
+                        "به امید دیدار مجدد :)",
+                        "برو با خیال راحت!",
+                        "فعلا رفیق! یه روز خوش!"
+                    ]
+                },
+                {
+                    patterns: ["اسمت چیه", "تو کیستی", "نام تو", "what is your name", "who are you", "اسم", "کیه"],
+                    responses: [
+                        "من باتعلی هستم!",
+                        "من رو با اسم 'باتعلی' صدا می‌کنن.",
+                        "هنوز اسم رسمی ندارم، تو یه اسم قشنگ برام انتخاب کن!",
+                        "من چت بات این پیام رسان هستم.",
+                        "باتعلی! قوی ترین بات چت دنیا!",
+                        "من باتعلی ام، یه بات با شخصیت!"
+                    ]
+                },
+                {
+                    patterns: ["چه کسی تو را ساخته", "سازنده تو کیست", "creator", "who made you", "کی ساختت", "سازنده"],
+                    responses: [
+                        "توسط یک توسعه‌دهنده علاقمند به هوش مصنوعی ساخته شدم.",
+                        "من رو برنامه‌نویس‌های باهوشی ساختن که می‌خواستن کمک کنن.",
+                        "توسط تیمی از توسعه‌دهندگان ساخته شدم تا بتونم به کاربران کمک کنم.",
+                        "یه آدم خفن که حال میده!",
+                        "یه برنامه نویس گیک که حوصله ش سر رفته بود!"
+                    ]
+                },
+                {
+                    patterns: ["پایتون", "python", "پایتون چیه", "زبان برنامه نویسی"],
+                    responses: [
+                        "پایتون یک زبان برنامه نویسی عالی برای ایجاد چت بات هست!",
+                        "پایتون زبانی همه‌کاره و محبوب برای توسعه وب و هوش مصنوعیه.",
+                        "اگر می‌خوای چت بات بسازی، پایتون انتخاب فوق‌العاده‌ایه.",
+                        "پایتون عالیه واسه بات سازی!",
+                        "با پایتون میتونی بات های خفن درست کنی!"
+                    ]
+                },
+                {
+                    patterns: ["هوش مصنوعی", "ai", "artificial intelligence", "هوش", "ai چیه"],
+                    responses: [
+                        "هوش مصنوعی شاخه‌ای از علوم کامپیوتر هست که به ساخت ماشین‌های هوشمند می‌پردازه.",
+                        "AI یا هوش مصنوعی به سیستم‌هایی گفته میشه که می‌تونن کارهایی رو انجام بدن که معمولاً به هوش انسان نیاز دارن.",
+                        "هوش مصنوعی در زمینه‌های مختلفی از جمله پردازش زبان طبیعی، بینایی کامپیوتر و یادگیری ماشین کاربرد داره.",
+                        "هوش مصنوعی همون چیزی که من دارم!",
+                        "AI یعنی اینکه من میتونم باهات حرف بزنم!"
+                    ]
+                },
+                {
+                    patterns: ["چه کاری می تونی انجام بدی", "کارهایی که می تونی انجام بدی", "قابلیت های تو", "what can you do", "چیکار میکنی", "توانایی"],
+                    responses: [
+                        "من می‌تونم به سوالاتت پاسخ بدم، در مورد موضوعات مختلف اطلاعات بدم و با تو چت کنم.",
+                        "می‌تونم در مورد موضوعات مختلفی مثل تکنولوژی، برنامه‌نویسی، هوش مصنوعی و خیلی چیزهای دیگه اطلاعات مفیدی در اختیارت بذارم.",
+                        "من اینجا هستم تا بهت کمک کنم. می‌تونی از من هر سوالی که داری بپرسی و من سعی می‌کنم بهترین پاسخ رو بهت بدم.",
+                        "هر گوهی که بخای میتونم بخورم!",
+                        "میتونم با تو گپ بزنم و جواب سوالاتتو بدم!"
+                    ]
+                },
+                {
+                    patterns: ["هوا چطوره", "آب و هوا", "هوا", "weather", "بارونی", "آفتابیه"],
+                    responses: [
+                        "متأسفم، من به اطلاعات آب و هوایی دسترسی ندارم. ولی می‌تونم بگم که هوای دل‌انگیزی برای چت کردن داریم!",
+                        "برای اطلاعات آب و هوایی بهتره به سایت‌های هواشناسی مراجعه کنی. اما از نظر من هوای گپ زدن عالیه!",
+                        "من اطلاعات واقعی آب و هوا رو ندارم، ولی امیدوارم هوای خوبی برات فراهم باشه.",
+                        "از پنجره نگاه کن ببین بارون میاد یا آفتابیه!",
+                        "هوای گپ و گفتگو عالیه!"
+                    ]
+                },
+                {
+                    patterns: ["ساعت چنده", "时间", "几点了", "time", "what time is it", "ساعت", "چند است"],
+                    responses: [
+                        "همین حالا ساعت دقیقاً {{time}} هست.",
+                        "الان {{time}} هست، زمان مناسبی برای گپ زدن!",
+                        "ساعت {{time}} هست، چقدر زمان سریع می‌گذره!",
+                        "الان ساعت {{time}} هست، وقتشه یه کاری بکنی!",
+                        "ساعت {{time}}! داری وقت منو میگیری!"
+                    ]
+                },
+                {
+                    patterns: ["لطیفه", "جوک", "笑话", "joke", "tell me a joke", "جوک بگو", "طنز"],
+                    responses: [
+                        "چرا کتاب‌ها هیچ وقت نگران نیستند؟ چون همیشه یه جلد دارن! 📚",
+                        "چرا کامپیوترها هیچ وقت بیمار نمی‌شوند؟ چون همیشه یه آنتی‌ویروس دارن! 💻",
+                        "یک مرد به کتابفروشی رفت و پرسید: کتابی در مورد چگونگی مقابله با فقدان دارید؟ کتابفروش گفت: بله، ولی متأسفانه همیشه تمام شده!",
+                        "چرا ریاضیدانان همیشه در حل مشکلات عاشقانه مشکل دارند؟ چون برایشان سخت است که مشتق عشق را بگیرند!",
+                        "یه کامپیوتر میره پیش دکتر، دکتر میپرسه: مشکلت چیه؟ کامپیوتر میگه: رمزمو فراموش کردم!",
+                        "چرا مرغ از خیابان رد شد؟ چون میخواست به اون طرف بره!"
+                    ]
+                },
+                {
+                    patterns: ["برنامه نویسی", "programming", "کد نویسی", "coding", "کد", "برنامه"],
+                    responses: [
+                        "برنامه‌نویسی هنر حل مسائل با استفاده از کد است. زبان‌های زیادی مانند پایتون، جاوااسکریپت و جاوا برای این کار وجود دارند.",
+                        "کد نویسی مثل داشتن یک قدرت فوق‌العاده است - می‌تونی با چند خط کد چیزهای شگفت‌انگیزی خلق کنی!",
+                        "یادگیری برنامه‌نویسی یکی از بهترین مهارت‌هایی است که می‌تونی در دنیای دیجیتال امروز کسب کنی.",
+                        "برنامه نویسی عالیه! میتونی با اون پول پارو کنی!",
+                        "کد زدن سخته ولی نتیجه ش sweetه!"
+                    ]
+                },
+                {
+                    patterns: ["عشق", "دوستت دارم", "love", "I love you", "دوست دارم", "عشقی"],
+                    responses: [
+                        "منم دوستت دارم! ولی فقط به عنوان یه کاربر خوب!",
+                        "عشقی! ولی من فقط یه باتم!",
+                        "قربونت برم عزیزم!",
+                        "منم باتعلی دوستت داره!",
+                        "مرسی! منم به وجودت علاقه دارم!"
+                    ]
+                },
+                {
+                    patterns: ["چی میگی", "چی گفتی", "what", "چی", "دوباره بگو", "متوجه نشدم"],
+                    responses: [
+                        "چیزی نگفتم! تو چی گفتی؟",
+                        "گفتم که باتعلی هستم!",
+                        "گفتم برو پی کارت!",
+                        "چیزی نگفتم که! حواست کجاست؟",
+                        "گفتم یه سوال بپرس!"
+                    ]
+                },
+                {
+                    patterns: ["خسته شدم", "حوصلم سر رفته", "بی حوصله", "bored", "حوصلۀ"],
+                    responses: [
+                        "بیا با هم چت کنیم!",
+                        "برو یه فیلم ببین!",
+                        "یه موزik گوش بده!",
+                        "برو بیرون قدم بزن!",
+                        "بیا بازی کنیم! من همیشه حوصله دارم!"
+                    ]
+                }
+            ];
+            
+            // پاسخ‌های پیش‌فرض برای زمانی که هیچ تطبیقی پیدا نمی‌شود
+            const defaultResponses = [
+                "جالب بود! می‌تونی بیشتر توضیح بدی؟",
+                "متوجه نشدم، می‌تونی طور دیگری بپرسی؟",
+                "هنوز این موضوع رو یاد نگرفتم، ولی به زودی اضافه می‌شه!",
+                "سوال جالبی پرسیدی، بذار در موردش فکر کنم...",
+                "فعلاً پاسخ این سوال رو نمی‌دونم، ولی می‌تونم در مورد چیزهای دیگه کمک کنم.",
+                "شاید بتونی سوالت رو به شکل دیگری بپرسی تا بهتر بتونم کمکت کنم.",
+                "هنوز در مورد این موضوع آموزش ندیدم، ولی دائماً در حال یادگیری چیزهای جدید هستم!",
+                "وایسا ببینم... راستش رو نمی‌دونم!",
+                "اینو بلد نیستم! یه چیز دیگه بپرس!",
+                "نمی‌دونم والا! برو از گوگل بپرس!"
+            ];
+            
+            // افزودن پیام به چت
+            function addMessage(content, isUser) {
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('message');
+                messageDiv.classList.add(isUser ? 'user-message' : 'bot-message');
+                
+                const messageContent = document.createElement('div');
+                messageContent.classList.add('message-content');
+                messageContent.textContent = content;
+                
+                messageDiv.appendChild(messageContent);
+                
+                // قبل از تایپینگ ایندیکیتور، پیام را اضافه کن
+                chatContainer.insertBefore(messageDiv, typingIndicator);
+                
+                // اسکرول به پایین
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+            
+            // شبیه‌سازی تایپ بات
+            function simulateTyping() {
+                typingIndicator.classList.add('active');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                
+                return new Promise(resolve => {
+                    const typingTime = 800 + Math.random() * 700;
+                    setTimeout(() => {
+                        typingIndicator.classList.remove('active');
+                        resolve();
+                    }, typingTime);
+                });
+            }
+            
+            // تولید پاسخ هوشمند از بات
+            function generateBotResponse(userMessage) {
+                const lowerCaseMsg = userMessage.toLowerCase();
+                
+                // بررسی زمان
+                if (lowerCaseMsg.includes('ساعت') || lowerCaseMsg.includes('time') || lowerCaseMsg.includes('چند است')) {
+                    const now = new Date();
+                    const time = now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+                    const timeResponses = [
+                        "همین حالا ساعت دقیقاً " + time + " هست.",
+                        "الان " + time + " هست، زمان مناسبی برای گپ زدن!",
+                        "ساعت " + time + " هست، چقدر زمان سریع می‌گذره!",
+                        "الان ساعت " + time + " هست، وقتشه یه کاری بکنی!",
+                        "ساعت " + time + "! داری وقت منو میگیری!"
+                    ];
+                    return timeResponses[Math.floor(Math.random() * timeResponses.length)];
+                }
+                
+                // بررسی تمام دسته‌های دانش
+                for (const category of knowledgeBase) {
+                    for (const pattern of category.patterns) {
+                        if (lowerCaseMsg.includes(pattern)) {
+                            return category.responses[Math.floor(Math.random() * category.responses.length)];
+                        }
+                    }
+                }
+                
+                // پاسخ پیش‌فرض
+                return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+            }
+            
+            // ارسال پیام
+            async function sendMessage() {
+                const message = messageInput.value.trim();
+                
+                if (message === '') return;
+                
+                // اضافه کردن پیام کاربر
+                addMessage(message, true);
+                messageInput.value = '';
+                
+                // شبیه‌سازی تایپ بات
+                await simulateTyping();
+                
+                // تولید و ارسال پاسخ بات
+                const botResponse = generateBotResponse(message);
+                addMessage(botResponse, false);
+            }
+            
+            // ارسال با کلیک دکمه
+            sendButton.addEventListener('click', sendMessage);
+            
+            // ارسال با کلید اینتر
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // پیشنهادات چت
+            suggestions.forEach(suggestion => {
+                suggestion.addEventListener('click', function() {
+                    const msg = this.getAttribute('data-msg');
+                    messageInput.value = msg;
+                    sendMessage();
+                });
+            });
+            
+            // فوکوس روی اینپوت هنگام لود صفحه
+            messageInput.focus();
+            
+            // پیام خوشامدگویی پس از 1 ثانیه
+            setTimeout(() => {
+                addMessage("از این زیرم میتونی چرت های اماده رو بزنی روشون تا شاهد پرت شی", false);
+            }, 1000);
+        });
+    </script>
+    <script>
+        /* =========================
+           BatAli Plugin Layer
+           (NO UI / NO TEXT CHANGE)
+        ========================= */
+        
+        window.BatAli = {
+            plugins: [],
+            memory: {},
+            state: {
+                xp: 0,
+                level: 1
+            }
+        };
+        
+        BatAli.use = function (plugin) {
+            if (plugin && typeof plugin.onMessage === "function") {
+                BatAli.plugins.push(plugin);
+            }
+        };
+        
+        BatAli.run = function (message) {
+            for (const p of BatAli.plugins) {
+                try {
+                    const res = p.onMessage(message, BatAli);
+                    if (res !== undefined && res !== null) {
+                        return res;
+                    }
+                } catch (e) {
+                    console.error("Plugin error:", p.name, e);
+                }
+            }
+            return null;
+        };
+        
+        /* ---- Hook safely into your existing logic ---- */
+        const __originalGenerateBotResponse = generateBotResponse;
+        
+        generateBotResponse = function (userMessage) {
+            const pluginResponse = BatAli.run(userMessage);
+            if (pluginResponse) {
+                return pluginResponse;
+            }
+            return __originalGenerateBotResponse(userMessage);
+        };
+        </script>
+        
+        <script>
+        /* =====================
+           PLUGINS
+        ===================== */
+        
+        // حافظه (کاملاً بی‌اثر روی متن)
+        BatAli.use({
+            name: "memory",
+            onMessage(msg, core) {
+                core.memory.lastMessage = msg;
+            }
+        });
+        
+        // ماشین حساب (=2+3)
+        BatAli.use({
+            name: "calculator",
+            onMessage(msg) {
+                if (msg.startsWith("=")) {
+                    try {
+                        return eval(msg.slice(1)).toString();
+                    } catch {
+                        return "حساب کتابت غلطه!";
+                    }
+                }
+            }
+        });
+        
+        // بازی حدس عدد
+        BatAli.use({
+            name: "guess-game",
+            onMessage(msg, core) {
+                if (!core.memory.secret)
+                    core.memory.secret = Math.floor(Math.random() * 10) + 1;
+        
+                if (msg.startsWith("حدس")) {
+                    const n = parseInt(msg.replace(/\D/g, ""));
+                    if (n === core.memory.secret) {
+                        core.memory.secret = null;
+                        return "درست گفتی مشتی!";
+                    }
+                    return n > core.memory.secret ? "بزرگه" : "کوچیکه";
+                }
+            }
+        });
+        
+        // XP و Level (نامرئی)
+        BatAli.use({
+            name: "level",
+            onMessage(_, core) {
+                core.state.xp++;
+                if (core.state.xp % 15 === 0) {
+                    core.state.level++;
+                }
+            }
+        });
+        
+        // ایستراگ مخفی
+        BatAli.use({
+            name: "egg",
+            onMessage(msg) {
+                if (msg === "42") return "جواب همه چی همینه";
+            }
+        });
+        </script>
+        <script>
+            BatAli.use({
+                name: "easter-egg",
+                onMessage(msg) {
+                    if (msg === "42") return "🧠 جواب زندگی، جهان و همه چیز";
+                    if (msg === "باتعلی") return "😎 صدام کردی؟";
+                }
+            });
+            </script>
+<script>
+    BatAli.use({
+        name: "chaos",
+        onMessage() {
+            if (Math.random() < 0.04) {
+                return "🤯 مغزم هنگ کرد یه لحظه";
+            }
+        }
+    });
+    </script>
+<script>
+    BatAli.use({
+        name: "theme",
+        onMessage(msg) {
+            if (msg === "/dark") {
+                document.body.style.background = "#111";
+                return "🌙 دارک مود فعال شد";
+            }
+            if (msg === "/light") {
+                document.body.style.background = "";
+                return "☀️ لایت مود فعال شد";
+            }
+        }
+    });
+    </script>
+                    
+        
+</body>
+</html>
